@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gold Terrain">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#1d1b16">
+<title>Gold Terrain</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="ecran-installation" class="ecran" hidden>
+  <h1>Gold Terrain</h1>
+  <p class="intro">Installez d’abord l’application. Rien n’est téléchargé tant qu’elle n’est pas installée.</p>
+  <ol class="etapes">
+    <li>Cette page doit être ouverte dans <strong>Safari</strong>.</li>
+    <li>Appuyer sur <strong>Partager</strong> (le carré avec une flèche vers le haut).</li>
+    <li>Choisir <strong>« Sur l’écran d’accueil »</strong>. Si le réglage <strong>« Ouvrir en tant qu’app web »</strong> apparaît, le laisser activé.</li>
+    <li>Ouvrir <strong>Gold Terrain</strong> depuis sa nouvelle icône, avec du Wi-Fi.</li>
+  </ol>
+  <div id="autre-appareil" hidden>
+    <p class="intro"><strong>Sur un ordinateur (Chrome ou Edge)</strong> : cliquer sur l’icône d’installation à droite de la barre d’adresse (un écran avec une flèche), ou ouvrir le menu ⋮ puis « Installer Gold Terrain » (Edge : « Applications › Installer ce site en tant qu’application »). L’appli s’ouvre ensuite dans sa propre fenêtre.</p>
+    <p class="petit">Sur un téléphone Android : menu du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</p>
+  </div>
+</section>
+
+<section id="ecran-phrase" class="ecran" hidden>
+  <h1>Gold Terrain</h1>
+  <p class="intro">Taper la phrase secrète (16 lettres et chiffres). Elle n’est demandée qu’une fois.</p>
+  <form id="form-phrase" autocomplete="off">
+    <label for="phrase">Phrase secrète</label>
+    <input id="phrase" name="phrase" type="text" inputmode="text" autocapitalize="none" autocorrect="off"
+           spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" required>
+    <button type="submit" class="bouton-principal">Valider</button>
+    <button type="button" id="phrase-retour" class="bouton-secondaire retour" hidden>Revenir à la carte</button>
+  </form>
+  <p id="phrase-message" class="message" role="alert"></p>
+  <p class="petit">Les tirets et les espaces sont facultatifs. Il faut du réseau pour ce premier téléchargement.</p>
+</section>
+
+<section id="ecran-attente" class="ecran" hidden>
+  <h1>Gold Terrain</h1>
+  <p id="attente-message" class="intro">Chargement…</p>
+  <div class="barre"><div id="attente-barre"></div></div>
+  <p id="attente-erreur" class="message" role="alert"></p>
+  <button id="attente-reessayer" class="bouton-principal" hidden>Réessayer</button>
+</section>
+
+<section id="ecran-carte" hidden>
+  <div id="carte-cadre">
+    <div id="carte"></div>
+    <div id="viseur" class="viseur" hidden aria-hidden="true"></div>
+    <div class="haut-carte">
+      <header class="bandeau">
+        <span id="zone-nom" class="zone-nom"></span>
+        <button id="bouton-zone" class="flottant bouton-zone" type="button" hidden></button>
+        <button id="bouton-secteurs" class="flottant" type="button">Secteurs</button>
+      </header>
+      <div id="trace-indicateur" class="trace-indicateur" hidden>● Trace en cours</div>
+      <button id="zone-ici" class="zone-ici" type="button" hidden></button>
+      <button id="eau-effacer" class="flottant" type="button" hidden>Effacer le trait bleu</button>
+      <div id="frise-curseur" class="curseur" hidden>
+        <label for="frise-annee">Année <strong id="frise-annee-texte"></strong></label>
+        <input id="frise-annee" type="range" min="0" max="0" step="1" value="0">
+        <button id="frise-lecture" class="curseur-bouton" type="button" aria-label="Faire défiler les années">▶</button>
+        <span>Amplifier</span>
+        <div id="frise-force" class="curseur-choix" role="group" aria-label="Amplifier les changements">
+          <button type="button" value="0">Non</button><button type="button" value="2">×2</button><button type="button" value="4">×4</button><button type="button" value="8">×8</button>
+        </div>
+        <p id="frise-legende" class="curseur-note" hidden><span id="frise-depart"></span></p>
+      </div>
+      <div id="dessus-curseur" class="curseur" hidden>
+        <label for="dessus"><span id="dessus-nom"></span> <strong id="dessus-texte"></strong></label>
+        <input id="dessus" type="range" min="0" max="100" step="5" value="100">
+        <button id="dessus-ordre" class="curseur-bouton" type="button">Ordre</button>
+      </div>
+    </div>
+    <div class="cote-carte">
+      <button id="bouton-couches" class="rond" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>Couches</button>
+      <button id="bouton-plein" class="rond" type="button" aria-pressed="false"><span class="agrandir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Agrandir</span><span class="reduire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>Réduire</span></button>
+      <button id="bouton-position" class="rond" type="button" aria-label="Me localiser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Position</button>
+    </div>
+    <div class="coin-carte">
+      <div id="legende" class="legende" hidden>
+        <div class="legende-titre"><strong>Légende</strong><button id="legende-fermer" class="legende-fermer" type="button" aria-label="Fermer la légende">×</button></div>
+        <span id="legende-top" hidden><i class="losange"></i>Endroit classé</span>
+        <span id="legende-oublies" hidden><i class="losange oubli"></i>Endroit oublié, sans titre accordé</span>
+        <span id="legende-secteurs" hidden><i class="carre secteur-or"></i>Secteur à regarder</span>
+        <span id="legende-departs" hidden><i class="pastille depart"></i>Où commencer (en zoomant)</span>
+        <span id="legende-peu-analyses" hidden><i class="carre peu-analyse"></i>Peu analysé, près d’or connu</span>
+        <span id="legende-zones" hidden><i class="carre zone-etudiee"></i>Autre zone étudiée</span>
+        <div id="legende-ravines" hidden><span><i class="trait ravine"></i>Ravine visible</span><span><i class="trait ravine probable"></i>Trajet probable de l’eau</span></div>
+        <div id="legende-pentes" hidden><span><i class="carre hauteur"></i>Hauteur</span><span><i class="carre creux"></i>Creux</span><span><i class="carre pente"></i>Flanc en pente</span><span><i class="fleche-eau">↑</i>L’eau descend par là (sans flèche : trop plat)</span></div>
+        <span id="legende-changements" hidden><i class="pastille changement"></i>Grand changement depuis 1986</span>
+        <span id="legende-puits" hidden><i class="pastille puits"></i>Ancien puits (danger)</span>
+        <div id="legende-ouvrages" hidden><span><i class="pastille grattage"></i>Ancien grattage</span><span><i class="pastille tranchee"></i>Tranchée ou fosse</span><span><i class="pastille deblais"></i>Tas de déblais</span></div>
+        <span class="legende-gold"><i class="pastille collier"></i>Sondage</span>
+        <span id="legende-korong" hidden><i class="pastille korong"></i>Forage historique</span>
+        <span class="legende-gold"><i class="pastille secteur"></i>Centre de sondages</span>
+        <span class="legende-gold"><i class="pastille verification"></i>À vérifier</span>
+        <span id="legende-titre"><i class="trait titre"></i>Titre minier</span>
+        <div id="legende-titres-etat" hidden>
+          <strong>Accordé (live), hachuré : accord écrit nécessaire</strong>
+          <span><i class="carre titre-m"></i>Bail minier</span>
+          <span><i class="carre titre-p"></i>Prospection</span>
+          <span><i class="carre titre-e"></i>Exploration (ou permis 40E)</span>
+          <strong>En attente (pending) : appeler le bureau des mines</strong>
+          <span><i class="carre attente-p"></i>Prospection</span>
+          <span><i class="carre attente-e"></i>Exploration</span>
+          <span><i class="carre attente-m"></i>Bail minier</span>
+          <strong>Autres</strong>
+          <span><i class="carre titre-a"></i>Route, eau, installations…</span>
+          <span><i class="carre titre-s"></i>Terrain fermé par l’État</span>
+        </div>
+        <div id="legende-roches" hidden></div>
+        <div id="legende-sol" hidden></div>
+        <div id="legende-or" hidden></div>
+        <p class="legende-note">Un espace sans contour n’est pas une autorisation : vérifier sur TENGRAPH.</p>
+        <p id="legende-fraicheur" class="legende-note"></p>
+      </div>
+      <div class="puces-carte">
+        <button id="bouton-legende" class="flottant" type="button" aria-expanded="false" aria-controls="legende">Légende</button>
+        <div id="niveau" class="niveau" role="group" aria-label="Quantité d’informations sur la carte" hidden>
+          <button id="niveau-moins" type="button" aria-label="Moins d’informations">−</button>
+          <span>Infos : <strong id="niveau-texte"></strong></span>
+          <button id="niveau-plus" type="button" aria-label="Plus d’informations">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="fraicheur" class="fraicheur"></div>
+  <p class="mentions">Information, pas un conseil. Pas un droit d’accès : vérifier TENGRAPH.</p>
+  <nav class="barre-bas">
+    <button id="bouton-point" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM12 6v6M9 9h6"/></svg>Point</button>
+    <button id="bouton-trace" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>Trace</button>
+    <button id="bouton-vehicule" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></svg>Véhicule</button>
+    <button id="bouton-journal" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Journal<span id="journal-badge" class="badge" hidden></span></button>
+    <button id="bouton-menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu<span id="menu-badge" class="badge" hidden>1</span></button>
+  </nav>
+</section>
+
+<div id="pose" class="pose" hidden>
+  <p>Déplacer la carte pour placer la croix, puis :</p>
+  <div class="ligne-boutons">
+    <button id="pose-ici" type="button" class="bouton-principal">Poser à la croix</button>
+    <button id="pose-position" type="button" class="bouton-secondaire">À ma position</button>
+    <button id="pose-annuler" type="button" class="bouton-secondaire">Annuler</button>
+  </div>
+</div>
+
+<div id="dessin" class="pose" hidden>
+  <p id="dessin-texte"></p>
+  <div class="ligne-boutons">
+    <button id="dessin-fin" type="button" class="bouton-principal">Terminer</button>
+    <button id="dessin-retour" type="button" class="bouton-secondaire">Retirer le dernier coin</button>
+    <button id="dessin-annuler" type="button" class="bouton-secondaire">Annuler</button>
+  </div>
+</div>
+
+<section id="panneau" class="panneau" hidden aria-live="polite">
+  <div class="panneau-haut">
+    <button id="panneau-retour" class="retour-panneau" type="button" hidden>‹ Retour</button>
+    <button class="fermer" type="button" id="panneau-fermer" aria-label="Fermer">×</button>
+  </div>
+  <div id="panneau-contenu"></div>
+  <p class="mentions-fiche">Information factuelle, pas un conseil. Pas un droit d’accès : vérifier sur TENGRAPH le jour même.</p>
+  <p id="panneau-fraicheur" class="fraicheur-fiche"></p>
+</section>
+
+<input id="photo-fichier" type="file" accept="image/*" capture="environment" hidden>
+<input id="gpx-fichier" type="file" accept=".gpx,.json,application/gpx+xml,application/xml,text/xml,application/json" hidden>
+<div id="notification" class="notification" hidden role="status"></div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="materiel.js"></script>
+<script src="secteurs.js"></script>
+<script src="region.js"></script>
+<script src="couches.js"></script>
+<script src="top.js"></script>
+<script src="titres.js"></script>
+<script src="zipf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
